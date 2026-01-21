@@ -1,104 +1,190 @@
 <?php
 
 namespace app\models;
+use yii\web\IdentityInterface;
+use Yii;
 
-class User extends \yii\base\BaseObject implements \yii\web\IdentityInterface
+/**
+ * This is the model class for table "user".
+ *
+ * @property int $id
+ * @property string $username
+ * @property string $password
+ * @property string $full_name
+ * @property string $phone
+ * @property string $email
+ * @property string $category
+ * @property int $is_admin
+ *
+ * @property Orders[] $orders
+ */
+class User extends \yii\db\ActiveRecord implements IdentityInterface
 {
-    public $id;
-    public $username;
-    public $password;
-    public $authKey;
-    public $accessToken;
+    public $password_repetition;
 
-    private static $users = [
-        '100' => [
-            'id' => '100',
-            'username' => 'admin',
-            'password' => 'admin',
-            'authKey' => 'test100key',
-            'accessToken' => '100-token',
-        ],
-        '101' => [
-            'id' => '101',
-            'username' => 'demo',
-            'password' => 'demo',
-            'authKey' => 'test101key',
-            'accessToken' => '101-token',
-        ],
-    ];
-
+    /**
+     * ENUM field values
+     */
+    const CATEGORY_STUDENT = 'студент';
+    const CATEGORY_PENSIONER = 'пенсионер';
+    const CATEGORY_TURIST = 'турист';
 
     /**
      * {@inheritdoc}
      */
+    public static function tableName()
+    {
+        return 'user';
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function rules()
+    {
+        return [
+            [['full_name'], 'match', 'pattern' => '/^[а-яё\s\-]+$/iu', 'message' => 'Только кириллица, пробелы и дефисы'],
+            [['username'], 'match', 'pattern' => '/^[a-z]\w*$/i', 'message' => 'Только латиница'],
+            [['is_admin'], 'default', 'value' => 0],
+            [['username', 'password', 'full_name', 'phone', 'email', 'category', 'password_repetition'], 'required'],
+            [['category'], 'string'],
+            [['is_admin'], 'integer'],
+            [['username'], 'string', 'max' => 12],
+            [['password', 'full_name'], 'string', 'max' => 255],
+            [['phone'], 'string', 'max' => 50],
+            [['email'], 'email'],
+            [['password_repetition'], 'compare', 'compareAttribute' => 'password', 'message' => 'Пароли должны совпадать'],
+            [['category'], 'in', 'range' => array_keys(self::optsCategory())],
+            [['username'], 'unique'],
+            [['email'], 'unique'],
+        ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function attributeLabels()
+    {
+        return [
+            'id' => 'ID',
+            'username' => 'Логин (латиница)',
+            'password' => 'Пароль',
+            'password_repetition' => 'Повторите пароль',
+            'full_name' => 'ФИО (кириллица, дефис и пробел)',
+            'phone' => 'Телефон',
+            'email' => 'Емейл',
+            'category' => 'Категория',
+            'is_admin' => 'Is Admin',
+        ];
+    }
+
+    /**
+     * Gets query for [[Orders]].
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    public function getOrders()
+    {
+        return $this->hasMany(Orders::class, ['user_id' => 'id']);
+    }
+
+
+    /**
+     * column category ENUM value labels
+     * @return string[]
+     */
+    public static function optsCategory()
+    {
+        return [
+            self::CATEGORY_STUDENT => 'студент',
+            self::CATEGORY_PENSIONER => 'пенсионер',
+            self::CATEGORY_TURIST => 'турист',
+        ];
+    }
+
+    /**
+     * @return string
+     */
+    public function displayCategory()
+    {
+        return self::optsCategory()[$this->category];
+    }
+
+    /**
+     * @return bool
+     */
+    public function isCategoryStudent()
+    {
+        return $this->category === self::CATEGORY_STUDENT;
+    }
+
+    public function setCategoryToStudent()
+    {
+        $this->category = self::CATEGORY_STUDENT;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isCategoryPensioner()
+    {
+        return $this->category === self::CATEGORY_PENSIONER;
+    }
+
+    public function setCategoryToPensioner()
+    {
+        $this->category = self::CATEGORY_PENSIONER;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isCategoryTurist()
+    {
+        return $this->category === self::CATEGORY_TURIST;
+    }
+
+    public function setCategoryToTurist()
+    {
+        $this->category = self::CATEGORY_TURIST;
+    }
+
+    // PKGH IdentityInterface {
     public static function findIdentity($id)
     {
-        return isset(self::$users[$id]) ? new static(self::$users[$id]) : null;
+        return static::findOne($id);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public static function findIdentityByAccessToken($token, $type = null)
     {
-        foreach (self::$users as $user) {
-            if ($user['accessToken'] === $token) {
-                return new static($user);
-            }
-        }
-
-        return null;
     }
 
-    /**
-     * Finds user by username
-     *
-     * @param string $username
-     * @return static|null
-     */
-    public static function findByUsername($username)
-    {
-        foreach (self::$users as $user) {
-            if (strcasecmp($user['username'], $username) === 0) {
-                return new static($user);
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * {@inheritdoc}
-     */
     public function getId()
     {
         return $this->id;
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getAuthKey()
     {
-        return $this->authKey;
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function validateAuthKey($authKey)
     {
-        return $this->authKey === $authKey;
     }
 
-    /**
-     * Validates password
-     *
-     * @param string $password password to validate
-     * @return bool if password provided is valid for current user
-     */
     public function validatePassword($password)
     {
         return $this->password === $password;
     }
+
+    public static function findByUsername($username)
+    {
+        return User::findOne(['username' => $username]);
+    }
+
+    public function isAdmin()
+    {
+        return boolval($this->is_admin);
+    }
+    // } PKGH IdentityInterface
 }

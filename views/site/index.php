@@ -1,13 +1,19 @@
 <?php
+use yii\helpers\Html;
+
+$this->registerJsFile(
+    '@web/js/site.js',
+    ['depends' => [\yii\web\JqueryAsset::class]]
+);
 
 /** @var yii\web\View $this */
 
-$this->title = 'My Yii Application';
+$this->title = Html::encode(Yii::$app->name);
 ?>
 <div class="site-index">
 
     <div class="jumbotron text-center bg-transparent mt-5 mb-5">
-        <h1 class="display-4">Congratulations!</h1>
+        <h1 class="display-4 lobster">Congratulations!</h1>
 
         <p class="lead">You have successfully created your Yii-powered application.</p>
 
