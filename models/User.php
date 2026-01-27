@@ -43,20 +43,33 @@ class User extends \yii\db\ActiveRecord implements IdentityInterface
     public function rules()
     {
         return [
-            [['full_name'], 'match', 'pattern' => '/^[а-яё\s\-]+$/iu', 'message' => 'Только кириллица, пробелы и дефисы'],
-            [['username'], 'match', 'pattern' => '/^[a-z]\w*$/i', 'message' => 'Только латиница'],
+            [['full_name'], 'match', 'pattern' => '/^[а-яё\s]+$/iu', 'message' => 'Только кириллица и пробелы'],
+            [['username'], 'match', 'pattern' => '/^[a-z0-9]+$/i', 'message' => 'Только латиница и цифры'],
+            [['username'], 'string', 'min' => 6, 'max' => 12,
+                'tooShort' => 'Логин должен быть от 6 до 12 символов',
+                'tooLong' => 'Логин должен быть от 6 до 12 символов',
+            ],
+            [['password'], 'string', 'min' => 8, 'tooShort' => 'Пароль должен быть минимум 8 символов'],
             [['is_admin'], 'default', 'value' => 0],
             [['username', 'password', 'full_name', 'phone', 'email', 'category', 'password_repetition'], 'required'],
+            [['username', 'full_name', 'phone', 'email', 'category', 'password', 'password_repetition'], 'required', 'on' => 'profile'],
             [['category'], 'string'],
             [['is_admin'], 'integer'],
-            [['username'], 'string', 'max' => 12],
             [['password', 'full_name'], 'string', 'max' => 255],
             [['phone'], 'string', 'max' => 50],
             [['email'], 'email'],
             [['password_repetition'], 'compare', 'compareAttribute' => 'password', 'message' => 'Пароли должны совпадать'],
             [['category'], 'in', 'range' => array_keys(self::optsCategory())],
-            [['username'], 'unique'],
-            [['email'], 'unique'],
+            [['username'], 'unique', 'filter' => function($query) {
+                if (!$this->isNewRecord) {
+                    $query->andWhere(['!=', 'id', $this->id]);
+                }
+            }],
+            [['email'], 'unique', 'filter' => function($query) {
+                if (!$this->isNewRecord) {
+                    $query->andWhere(['!=', 'id', $this->id]);
+                }
+            }],
         ];
     }
 
@@ -70,7 +83,7 @@ class User extends \yii\db\ActiveRecord implements IdentityInterface
             'username' => 'Логин (латиница)',
             'password' => 'Пароль',
             'password_repetition' => 'Повторите пароль',
-            'full_name' => 'ФИО (кириллица, дефис и пробел)',
+            'full_name' => 'ФИО (кириллица, пробелы)',
             'phone' => 'Телефон',
             'email' => 'Емейл',
             'category' => 'Категория',
@@ -185,6 +198,17 @@ class User extends \yii\db\ActiveRecord implements IdentityInterface
     public function isAdmin()
     {
         return boolval($this->is_admin);
+    }
+
+    public function beforeSave($insert)
+    {
+        if (parent::beforeSave($insert)) {
+            if ($this->isNewRecord) {
+                $this->password = \Yii::$app->security->generateRandomString();
+            }
+            return true;
+        }
+        return false;
     }
     // } PKGH IdentityInterface
 }

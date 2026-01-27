@@ -11,7 +11,7 @@ use yii\filters\VerbFilter;
 /**
  * AutosController implements the CRUD actions for Autos model.
  */
-class AutosController extends Controller
+class AutosController extends AdminAccessController
 {
     /**
      * @inheritDoc

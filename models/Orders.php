@@ -26,10 +26,10 @@ class Orders extends \yii\db\ActiveRecord
     /**
      * ENUM field values
      */
-    const STATUS_SOZDANA = 'создана';
-    const STATUS_PODTVERZDENA = 'подтверждена';
-    const STATUS_ZAVERSENA = 'завершена';
-    const STATUS_OTMENENA = 'отменена';
+    const STATUS_SOZDANA = 'Создана';
+    const STATUS_PODTVERZDENA = 'Подтверждена';
+    const STATUS_ZAVERSENA = 'Завершена';
+    const STATUS_OTMENENA = 'Отменена';
 
     /**
      * {@inheritdoc}
@@ -45,16 +45,84 @@ class Orders extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['status'], 'default', 'value' => 'создана'],
-            [['user_id', 'auto_id', 'start_date', 'days', 'daily_price', 'total_price'], 'required'],
+            [['status'], 'default', 'value' => 'Создана'],
+            [['user_id', 'auto_id', 'start_date', 'days'], 'required'],
             [['user_id', 'auto_id', 'days'], 'integer'],
             [['start_date'], 'safe'],
+            [['start_date'], 'date', 'format' => 'php:d.m.Y'],
+            [['start_date'], 'validateDate'],
             [['daily_price', 'total_price'], 'number'],
             [['status'], 'string'],
             ['status', 'in', 'range' => array_keys(self::optsStatus())],
             [['auto_id'], 'exist', 'skipOnError' => true, 'targetClass' => Autos::class, 'targetAttribute' => ['auto_id' => 'id']],
             [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['user_id' => 'id']],
         ];
+    }
+
+    public function validateDate($attribute, $params)
+    {
+        if (!preg_match('/^(\d{2})\.(\d{2})\.(\d{4})$/', $this->start_date)) {
+            $this->addError($attribute, 'Неверный формат даты.');
+            return;
+        }
+
+        $date = \DateTime::createFromFormat('d.m.Y', $this->start_date);
+        if (!$date) {
+            $this->addError($attribute, 'Неверная дата.');
+            return;
+        }
+
+        // сравнение дат
+        $today = new \DateTime('today');
+        if ($date < $today) {
+            $this->addError($attribute, 'Нельзя выбирать прошедшую дату.');
+        }
+    }
+
+    public function afterFind()
+    {
+        parent::afterFind();
+        // Конвертируем дату из YYYY-MM-DD в ДД.ММ.ГГГГ для отображения
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $this->start_date, $matches)) {
+            $this->start_date = $matches[3] . '.' . $matches[2] . '.' . $matches[1];
+        }
+    }
+
+    public function beforeSave($insert)
+    {
+        if (parent::beforeSave($insert)) {
+            // Конвертируем дату из ДД.ММ.ГГГГ в YYYY-MM-DD
+            if (preg_match('/^(\d{2})\.(\d{2})\.(\d{4})$/', $this->start_date, $matches)) {
+                $this->start_date = $matches[3] . '-' . $matches[2] . '-' . $matches[1];
+            }
+            
+            // Автоматически рассчитываем цены перед сохранением
+            $auto = Autos::findOne($this->auto_id);
+            $user = User::findOne($this->user_id);
+            
+            if ($auto && $user) {
+                $basePrice = $auto->price_per_day;
+                $discountPercent = 0;
+                
+                $discount = Discounts::find()
+                    ->where(['or',
+                        ['user_category' => $user->category],
+                        ['car_class' => $auto->class],
+                        ['and', ['user_category' => $user->category], ['car_class' => $auto->class]]
+                    ])
+                    ->orderBy(['percent' => SORT_DESC])
+                    ->one();
+                
+                if ($discount) {
+                    $discountPercent = $discount->percent;
+                }
+                
+                $this->daily_price = $basePrice * (1 - $discountPercent / 100);
+                $this->total_price = $this->daily_price * $this->days;
+            }
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -64,13 +132,13 @@ class Orders extends \yii\db\ActiveRecord
     {
         return [
             'id' => 'ID',
-            'user_id' => 'User ID',
-            'auto_id' => 'Auto ID',
-            'start_date' => 'Start Date',
-            'days' => 'Days',
-            'daily_price' => 'Daily Price',
-            'total_price' => 'Total Price',
-            'status' => 'Status',
+            'user_id' => 'Пользователь',
+            'auto_id' => 'Автомобиль',
+            'start_date' => 'Дата аренды',
+            'days' => 'Количество дней аренды',
+            'daily_price' => 'Цена аренды за сутки',
+            'total_price' => 'Итоговая сумма',
+            'status' => 'Статус',
         ];
     }
 
@@ -112,10 +180,10 @@ class Orders extends \yii\db\ActiveRecord
     public static function optsStatus()
     {
         return [
-            self::STATUS_SOZDANA => 'создана',
-            self::STATUS_PODTVERZDENA => 'подтверждена',
-            self::STATUS_ZAVERSENA => 'завершена',
-            self::STATUS_OTMENENA => 'отменена',
+            self::STATUS_SOZDANA => 'Создана',
+            self::STATUS_PODTVERZDENA => 'Подтверждена',
+            self::STATUS_ZAVERSENA => 'Завершена',
+            self::STATUS_OTMENENA => 'Отменена',
         ];
     }
 
@@ -177,5 +245,53 @@ class Orders extends \yii\db\ActiveRecord
     public function setStatusToOtmenena()
     {
         $this->status = self::STATUS_OTMENENA;
+    }
+
+    /**
+     * Получить цену за сутки с учетом скидки
+     * @return float
+     */
+    public function getPriceWithDiscount()
+    {
+        if (!$this->auto || !$this->user) {
+            return $this->daily_price ?? 0;
+        }
+
+        $basePrice = $this->auto->price_per_day;
+        $discountPercent = 0;
+
+        // Ищем скидку по категории пользователя и классу автомобиля
+        $discount = Discounts::find()
+            ->where(['or',
+                ['user_category' => $this->user->category],
+                ['car_class' => $this->auto->class],
+                ['and', ['user_category' => $this->user->category], ['car_class' => $this->auto->class]]
+            ])
+            ->orderBy(['percent' => SORT_DESC])
+            ->one();
+
+        if ($discount) {
+            $discountPercent = $discount->percent;
+        }
+
+        return $basePrice * (1 - $discountPercent / 100);
+    }
+
+    /**
+     * Получить базовую цену без скидки
+     * @return float
+     */
+    public function getBasePrice()
+    {
+        return $this->auto ? $this->auto->price_per_day : 0;
+    }
+
+    /**
+     * Есть ли скидка
+     * @return bool
+     */
+    public function hasDiscount()
+    {
+        return $this->getPriceWithDiscount() < $this->getBasePrice();
     }
 }

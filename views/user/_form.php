@@ -1,11 +1,12 @@
 <?php
 
 use yii\helpers\Html;
-use yii\widgets\ActiveForm;
+use yii\bootstrap5\ActiveForm;
+use yii\widgets\MaskedInput;
 
 /** @var yii\web\View $this */
 /** @var app\models\User $model */
-/** @var yii\widgets\ActiveForm $form */
+/** @var yii\bootstrap5\ActiveForm $form */
 ?>
 
 <div class="user-form">
@@ -18,7 +19,9 @@ use yii\widgets\ActiveForm;
 
     <?= $form->field($model, 'email')->textInput(['maxlength' => true]) ?>
 
-    <?= $form->field($model, 'phone')->textInput(['maxlength' => true]) ?>
+    <?= $form->field($model, 'phone')->widget(MaskedInput::class, [
+        'mask' => '+7 (999) 999-99-99',
+    ]) ?>
 
     <?= $form->field($model, 'category')->dropDownList(['студент' => 'Студент', 'пенсионер' => 'Пенсионер', 'турист' => 'Турист',], ['prompt' => '']) ?>
 

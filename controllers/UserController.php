@@ -5,6 +5,7 @@ namespace app\controllers;
 use Yii;
 use yii\web\Response;
 use yii\bootstrap5\ActiveForm;
+use yii\filters\AccessControl;
 
 use app\models\User;
 use app\models\UserSearch;
@@ -25,6 +26,25 @@ class UserController extends Controller
         return array_merge(
             parent::behaviors(),
             [
+                'access' => [
+                    'class' => AccessControl::class,
+                    'only' => ['index', 'view', 'update', 'delete', 'profile'],
+                    'rules' => [
+                        [
+                            'actions' => ['index', 'view', 'update', 'delete'],
+                            'allow' => true,
+                            'roles' => ['@'],
+                            'matchCallback' => function () {
+                                return !Yii::$app->user->isGuest && Yii::$app->user->identity->isAdmin();
+                            },
+                        ],
+                        [
+                            'actions' => ['profile'],
+                            'allow' => true,
+                            'roles' => ['@'],
+                        ],
+                    ],
+                ],
                 'verbs' => [
                     'class' => VerbFilter::className(),
                     'actions' => [
@@ -80,7 +100,7 @@ class UserController extends Controller
 
         if ($this->request->isPost) {
             if ($model->load($this->request->post()) && $model->save()) {
-                return $this->redirect(['view', 'id' => $model->id]);
+                return $this->redirect(['/site/login']);
             }
         } else {
             $model->loadDefaultValues();
@@ -107,6 +127,46 @@ class UserController extends Controller
         }
 
         return $this->render('update', [
+            'model' => $model,
+        ]);
+    }
+
+    /**
+     * Updates current user profile.
+     * @return string|\yii\web\Response
+     */
+    public function actionProfile()
+    {
+        if (Yii::$app->user->isGuest) {
+            return $this->redirect(['/site/login']);
+        }
+
+        $model = Yii::$app->user->identity;
+        $model->scenario = 'profile';
+        $oldPassword = $model->password;
+
+        if (Yii::$app->request->isAjax && $model->load(Yii::$app->request->post())) {
+            Yii::$app->response->format = Response::FORMAT_JSON;
+            return ActiveForm::validate($model);
+        }
+
+        if ($this->request->isPost && $model->load($this->request->post())) {
+            // Если пароль равен старому или пустой, оставляем старый
+            if (empty($model->password) || $model->password === $oldPassword) {
+                $model->password = $oldPassword;
+                $model->password_repetition = $oldPassword;
+            }
+            if ($model->save()) {
+                Yii::$app->session->setFlash('success', 'Данные успешно обновлены');
+                return $this->redirect(['profile']);
+            }
+        } else {
+            // Заполняем текущим паролем для обязательных полей
+            $model->password = $oldPassword;
+            $model->password_repetition = $oldPassword;
+        }
+
+        return $this->render('profile', [
             'model' => $model,
         ]);
     }

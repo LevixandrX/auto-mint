@@ -11,7 +11,7 @@ use yii\filters\VerbFilter;
 /**
  * DiscountsController implements the CRUD actions for Discounts model.
  */
-class DiscountsController extends Controller
+class DiscountsController extends AdminAccessController
 {
     /**
      * @inheritDoc

@@ -45,6 +45,8 @@ $this->params['breadcrumbs'][] = $this->title;
 
             <?= Html::tag('p', 'Нет аккаунта? ' . Html::a('Зарегистрироваться', ['/user/create'])) ?>
 
+            <?= Html::tag('p', 'Забыли пароль? ' . Html::a('Восстановить пароль', ['/site/password-reset'])) ?>
+
             <?php ActiveForm::end(); ?>
 
         </div>

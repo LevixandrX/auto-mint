@@ -1,22 +1,22 @@
 <?php
 
 use yii\helpers\Html;
-use yii\widgets\ActiveForm;
+use yii\bootstrap5\ActiveForm;
 
 /** @var yii\web\View $this */
 /** @var app\models\Discounts $model */
-/** @var yii\widgets\ActiveForm $form */
+/** @var yii\bootstrap5\ActiveForm $form */
 ?>
 
 <div class="discounts-form">
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?= $form->field($model, 'user_category')->dropDownList([ 'студент' => 'Студент', 'пенсионер' => 'Пенсионер', 'турист' => 'Турист', ], ['prompt' => '']) ?>
+    <?= $form->field($model, 'user_category')->dropDownList(\app\models\Discounts::optsUserCategory(), ['prompt' => 'Выберите категорию (необязательно)']) ?>
 
-    <?= $form->field($model, 'car_class')->dropDownList([ 'эконом' => 'Эконом', 'стандарт' => 'Стандарт', 'люкс' => 'Люкс', ], ['prompt' => '']) ?>
+    <?= $form->field($model, 'car_class')->dropDownList(\app\models\Discounts::optsCarClass(), ['prompt' => 'Выберите класс (необязательно)']) ?>
 
-    <?= $form->field($model, 'percent')->textInput() ?>
+    <?= $form->field($model, 'percent')->textInput(['type' => 'number', 'min' => 0, 'max' => 100]) ?>
 
     <div class="form-group">
         <?= Html::submitButton('Сохранить', ['class' => 'btn btn-success']) ?>

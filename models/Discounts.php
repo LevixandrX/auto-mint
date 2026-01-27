@@ -39,13 +39,39 @@ class Discounts extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['user_category', 'car_class'], 'default', 'value' => null],
-            [['user_category', 'car_class'], 'string'],
             [['percent'], 'required'],
-            [['percent'], 'integer'],
-            ['user_category', 'in', 'range' => array_keys(self::optsUserCategory())],
-            ['car_class', 'in', 'range' => array_keys(self::optsCarClass())],
+            [['percent'], 'integer', 'min' => 0, 'max' => 100],
+            [['user_category', 'car_class'], 'string'],
+            ['user_category', 'in', 'range' => array_keys(self::optsUserCategory()), 'skipOnEmpty' => true],
+            ['car_class', 'in', 'range' => array_keys(self::optsCarClass()), 'skipOnEmpty' => true],
+            [['percent'], 'validateDiscount'],
         ];
+    }
+    
+    public function validateDiscount($attribute, $params)
+    {
+        $userCategoryEmpty = empty($this->user_category) || $this->user_category === '';
+        $carClassEmpty = empty($this->car_class) || $this->car_class === '';
+        
+        if ($userCategoryEmpty && $carClassEmpty) {
+            $this->addError('user_category', 'Необходимо указать хотя бы категорию пользователя или класс автомобиля');
+            $this->addError('car_class', 'Необходимо указать хотя бы категорию пользователя или класс автомобиля');
+        }
+    }
+
+    public function beforeSave($insert)
+    {
+        if (parent::beforeSave($insert)) {
+            // Конвертируем пустые строки в NULL для ENUM полей
+            if ($this->user_category === '') {
+                $this->user_category = null;
+            }
+            if ($this->car_class === '') {
+                $this->car_class = null;
+            }
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -55,9 +81,9 @@ class Discounts extends \yii\db\ActiveRecord
     {
         return [
             'id' => 'ID',
-            'user_category' => 'User Category',
-            'car_class' => 'Car Class',
-            'percent' => 'Percent',
+            'user_category' => 'Категория пользователя',
+            'car_class' => 'Класс автомобиля',
+            'percent' => 'Процент скидки',
         ];
     }
 
@@ -69,9 +95,9 @@ class Discounts extends \yii\db\ActiveRecord
     public static function optsUserCategory()
     {
         return [
-            self::USER_CATEGORY_STUDENT => 'студент',
-            self::USER_CATEGORY_PENSIONER => 'пенсионер',
-            self::USER_CATEGORY_TURIST => 'турист',
+            self::USER_CATEGORY_STUDENT => 'Студент',
+            self::USER_CATEGORY_PENSIONER => 'Пенсионер',
+            self::USER_CATEGORY_TURIST => 'Турист',
         ];
     }
 
@@ -82,9 +108,9 @@ class Discounts extends \yii\db\ActiveRecord
     public static function optsCarClass()
     {
         return [
-            self::CAR_CLASS_EKONOM => 'эконом',
-            self::CAR_CLASS_STANDART => 'стандарт',
-            self::CAR_CLASS_LUKS => 'люкс',
+            self::CAR_CLASS_EKONOM => 'Эконом',
+            self::CAR_CLASS_STANDART => 'Стандарт',
+            self::CAR_CLASS_LUKS => 'Люкс',
         ];
     }
 

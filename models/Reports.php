@@ -16,8 +16,6 @@ use Yii;
  */
 class Reports extends \yii\db\ActiveRecord
 {
-
-
     /**
      * {@inheritdoc}
      */
@@ -49,9 +47,9 @@ class Reports extends \yii\db\ActiveRecord
     {
         return [
             'id' => 'ID',
-            'order_id' => 'Order ID',
-            'report_text' => 'Report Text',
-            'image_path' => 'Image Path',
+            'order_id' => 'ID заявки',
+            'report_text' => 'Текст отчёта',
+            'image_path' => 'Изображение авто',
         ];
     }
 

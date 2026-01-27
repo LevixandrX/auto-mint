@@ -5,6 +5,7 @@ namespace app\models;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 use app\models\Orders;
+use Yii;
 
 /**
  * OrdersSearch represents the model behind the search form of `app\models\Orders`.
@@ -70,6 +71,12 @@ class OrdersSearch extends Orders
         ]);
 
         $query->andFilterWhere(['like', 'status', $this->status]);
+
+        if (!Yii::$app->user->isGuest && !Yii::$app->user->identity->isAdmin()) {
+            $query->andFilterWhere([
+                'user_id' => Yii::$app->user->identity->id,
+            ]);
+        }
 
         return $dataProvider;
     }

@@ -9,6 +9,8 @@ use yii\web\Response;
 use yii\filters\VerbFilter;
 use app\models\LoginForm;
 use app\models\ContactForm;
+use app\models\Autos;
+use app\models\Discounts;
 
 class SiteController extends Controller
 {
@@ -77,13 +79,22 @@ class SiteController extends Controller
 
         $model = new LoginForm();
         if ($model->load(Yii::$app->request->post()) && $model->login()) {
-            return $this->goBack();
+            if (Yii::$app->user->identity->isAdmin()) {
+                return $this->redirect(['/admin']);
+            } else {
+                return $this->redirect(['/orders/index']);
+            }
         }
 
         $model->password = '';
         return $this->render('login', [
             'model' => $model,
         ]);
+    }
+
+    public function actionPasswordReset()
+    {
+        return $this->render('password-reset');
     }
 
     /**
@@ -124,5 +135,19 @@ class SiteController extends Controller
     public function actionAbout()
     {
         return $this->render('about');
+    }
+
+    /** PKGH
+     * Страница опций
+     */
+    public function actionOptions()
+    {
+        $autos = Autos::find()->all();
+        $discounts = Discounts::find()->all();
+
+        return $this->render('options', [
+            'autos' => $autos,
+            'discounts' => $discounts,
+        ]);
     }
 }

@@ -42,10 +42,11 @@ class Autos extends \yii\db\ActiveRecord
         return [
             [['brand', 'model', 'class', 'year', 'price_per_day'], 'required'],
             [['class'], 'string'],
-            [['year'], 'safe'],
-            [['price_per_day'], 'number'],
+            [['year'], 'integer', 'min' => 1900, 'max' => 2026],
+            [['price_per_day'], 'number', 'min' => 0],
             [['brand', 'model'], 'string', 'max' => 100],
             ['class', 'in', 'range' => array_keys(self::optsClass())],
+            ['brand', 'in', 'range' => array_keys(self::optsBrand())],
         ];
     }
 
@@ -56,11 +57,11 @@ class Autos extends \yii\db\ActiveRecord
     {
         return [
             'id' => 'ID',
-            'brand' => 'Brand',
-            'model' => 'Model',
-            'class' => 'Class',
-            'year' => 'Year',
-            'price_per_day' => 'Price Per Day',
+            'brand' => 'Марка',
+            'model' => 'Модель',
+            'class' => 'Класс',
+            'year' => 'Год выпуска',
+            'price_per_day' => 'Цена аренды за сутки',
         ];
     }
 
@@ -82,9 +83,29 @@ class Autos extends \yii\db\ActiveRecord
     public static function optsClass()
     {
         return [
-            self::CLASS_EKONOM => 'эконом',
-            self::CLASS_STANDART => 'стандарт',
-            self::CLASS_LUKS => 'люкс',
+            self::CLASS_EKONOM => 'Эконом',
+            self::CLASS_STANDART => 'Стандарт',
+            self::CLASS_LUKS => 'Люкс',
+        ];
+    }
+
+    /**
+     * Список марок автомобилей
+     * @return string[]
+     */
+    public static function optsBrand()
+    {
+        return [
+            'Toyota' => 'Toyota',
+            'BMW' => 'BMW',
+            'Mercedes-Benz' => 'Mercedes-Benz',
+            'Audi' => 'Audi',
+            'Volkswagen' => 'Volkswagen',
+            'Lada' => 'Lada',
+            'Hyundai' => 'Hyundai',
+            'Kia' => 'Kia',
+            'Nissan' => 'Nissan',
+            'Ford' => 'Ford',
         ];
     }
 

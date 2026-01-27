@@ -11,6 +11,7 @@ use yii\bootstrap5\Nav;
 use yii\bootstrap5\NavBar;
 
 AppAsset::register($this);
+$this->registerJsFile('@web/js/site.js', ['depends' => [\yii\web\JqueryAsset::class]]);
 
 $this->registerCsrfMetaTags();
 $this->registerMetaTag(['charset' => Yii::$app->charset], 'charset');
@@ -31,35 +32,56 @@ $this->registerLinkTag(['rel' => 'icon', 'type' => 'image/x-icon', 'href' => Yii
 
 <header id="header">
 <?php
+    /* PKGH { */
+    $isAdmin = !Yii::$app->user->isGuest && Yii::$app->user->identity->isAdmin();
+    /* } PKGH */
+    
     NavBar::begin([
-        'brandLabel' => Yii::$app->name,
+        'brandLabel' => Html::img('@web/images/logo.png', ['class' => 'align-middle logo', 'alt' => 'logo']) . "<span class='name ms-3 lobster'>" . Yii::$app->name . "</span>",
         'brandUrl' => Yii::$app->homeUrl,
         'options' => ['class' => 'navbar-expand-md navbar-dark bg-success fixed-top']
     ]);
+    
+    /* PKGH { */
+    $navItems = [['label' => 'Главная', 'url' => ['/site/index']],
+    ['label' => 'Опции', 'url' => ['/site/options']]];
+    
+    if (Yii::$app->user->isGuest) {
+        $navItems = array_merge($navItems, [
+            ['label' => 'Войти', 'url' => ['/site/login']],
+            ['label' => 'Регистрация', 'url' => ['/user/create']],
+        ]);
+    } elseif ($isAdmin) {
+        $navItems = array_merge($navItems, [
+            ['label'=> 'Панель администратора','url'=> ['/admin']],
+            '<li class="nav-item">'
+            . Html::beginForm(['/site/logout'])
+            . Html::submitButton(
+                'Выйти (' . Yii::$app->user->identity->username . ')',
+                ['class' => 'nav-link btn btn-link logout']
+            )
+            . Html::endForm()
+            . '</li>',
+        ]);
+    } else {
+        $navItems = array_merge($navItems, [
+            ['label' => 'Мои заявки', 'url' => ['/orders/index']],
+            ['label' => 'Мой профиль', 'url' => ['/user/profile']],
+            '<li class="nav-item">'
+            . Html::beginForm(['/site/logout'])
+            . Html::submitButton(
+                'Выйти (' . Yii::$app->user->identity->username . ')',
+                ['class' => 'nav-link btn btn-link logout']
+            )
+            . Html::endForm()
+            . '</li>',
+        ]);
+    }
+    /* } PKGH */
+    
     echo Nav::widget([
         'options' => ['class' => 'navbar-nav'],
-        'items' => array_merge(
-            [
-                ['label' => 'Home', 'url' => ['/site/index']],
-                ['label' => 'About', 'url' => ['/site/about']],
-                ['label' => 'Contact', 'url' => ['/site/contact']],
-            ],
-            Yii::$app->user->isGuest
-                ? [
-                    ['label' => 'Войти', 'url' => ['/site/login']],
-                    ['label' => 'Регистрация', 'url' => ['/user/create']],
-                ]
-                : [
-                    '<li class="nav-item">'
-                    . Html::beginForm(['/site/logout'])
-                    . Html::submitButton(
-                        'Выйти (' . Yii::$app->user->identity->username . ')',
-                        ['class' => 'nav-link btn btn-link logout']
-                    )
-                    . Html::endForm()
-                    . '</li>',
-                ]
-        ),
+        'items' => $navItems,
     ]);
     NavBar::end();
     ?>

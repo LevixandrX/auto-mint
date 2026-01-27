@@ -40,10 +40,6 @@ a.desc:after {
     border-bottom-width: 0;
 }
 
-.grid-view th {
-    white-space: nowrap;
-}
-
 .hint-block {
     display: block;
     margin-top: 5px;
@@ -88,6 +84,10 @@ a.desc:after {
 }
 
 /* PKGH { */
+.grid-view {
+    word-break: break-word;
+}
+
 .lobster {
     font-family: lobster;
 }
@@ -110,5 +110,151 @@ a.desc:after {
 
 .help-block {
     color: #dc3545;
+}
+
+.logo {
+    width: 40px;
+    height: 40px;
+    animation: logoSway 3s ease-in-out infinite;
+    transform-origin: center center;
+}
+
+@keyframes logoSway {
+    0%, 100% {
+        transform: rotate(-8deg);
+    }
+    50% {
+        transform: rotate(8deg);
+    }
+}
+
+.hero-section {
+    margin-top: 30px;
+}
+
+.hero-section .carousel {
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.hero-section .carousel-item img {
+    object-fit: cover;
+    height: 600px;
+}
+
+@media (max-width: 768px) {
+    .hero-section .carousel-item img {
+        height: 250px;
+    }
+}
+
+@media (max-width: 576px) {
+    .hero-section .carousel-item img {
+        height: 200px;
+    }
+}
+
+/* Анимация карусели */
+.hero-section {
+    animation: fadeIn 0.8s ease-in;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: scale(1.05);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* Анимация появления контента */
+.welcome-section {
+    animation: slideUp 0.6s ease-out;
+}
+
+.features-section {
+    animation: slideUp 0.8s ease-out 0.2s both;
+}
+
+.cta-section {
+    animation: slideUp 0.8s ease-out 0.4s both;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Стили для карточек преимуществ */
+.feature-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.feature-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+.feature-card h3 {
+    color: #198754;
+    margin-bottom: 1rem;
+}
+
+.cta-section {
+    padding: 3rem 0;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 10px;
+}
+
+.cta-section h2 {
+    color: #198754;
+}
+
+@keyframes slideUpMain {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+main {
+    animation: slideUpMain 0.3s ease-in;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Анимации для сообщений */
+.alert,
+.error-summary,
+.invalid-feedback,
+.help-block {
+    animation: slideDown 0.6s ease-out;
+}
+
+.site-options h2 {
+    margin-top: 50px;
 }
 /* } PKGH */

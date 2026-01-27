@@ -4,22 +4,18 @@ use app\models\Reports;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\grid\ActionColumn;
-use yii\grid\GridView;
+use kartik\grid\GridView;
 
 /** @var yii\web\View $this */
 /** @var app\models\ReportsSearch $searchModel */
 /** @var yii\data\ActiveDataProvider $dataProvider */
 
-$this->title = 'Reports';
+$this->title = 'Отчёты';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="reports-index">
 
     <h1><?= Html::encode($this->title) ?></h1>
-
-    <p>
-        <?= Html::a('Create Reports', ['create'], ['class' => 'btn btn-success']) ?>
-    </p>
 
     <?php // echo $this->render('_search', ['model' => $searchModel]); ?>
 
@@ -30,9 +26,29 @@ $this->params['breadcrumbs'][] = $this->title;
             ['class' => 'yii\grid\SerialColumn'],
 
             'id',
-            'order_id',
+            [
+                'attribute' => 'order_id',
+                'label' => 'Заявка',
+                'value' => function ($model) {
+                    /** @var app\models\Reports $model */
+                    if ($model->order && $model->order->auto) {
+                        $auto = $model->order->auto;
+                        return '#' . $model->order_id . ' — ' . $auto->brand . ' ' . $auto->model . ' (' . $auto->year . ')';
+                    }
+                    return $model->order_id;
+                },
+            ],
             'report_text:ntext',
-            'image_path',
+            [
+                'attribute' => 'image_path',
+                'format' => 'raw',
+                'value' => function($model) {
+                    if ($model->image_path) {
+                        return Html::img($model->image_path, ['class' => 'img-thumbnail', 'style' => 'max-width: 100px; max-height: 100px;']);
+                    }
+                    return '-';
+                }
+            ],
             [
                 'class' => ActionColumn::className(),
                 'urlCreator' => function ($action, Reports $model, $key, $index, $column) {

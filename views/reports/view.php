@@ -30,9 +30,23 @@ $this->params['breadcrumbs'][] = $this->title;
         'model' => $model,
         'attributes' => [
             'id',
-            'order_id',
+            [
+                'label' => 'Заявка',
+                'value' => $model->order && $model->order->auto
+                    ? '#' . $model->order_id . ' — ' . $model->order->auto->brand . ' ' . $model->order->auto->model . ' (' . $model->order->auto->year . ')'
+                    : $model->order_id,
+            ],
             'report_text:ntext',
-            'image_path',
+            [
+                'attribute' => 'image_path',
+                'format' => 'raw',
+                'value' => function($model) {
+                    if ($model->image_path) {
+                        return Html::img($model->image_path, ['class' => 'img-thumbnail', 'style' => 'max-width: 400px; max-height: 400px;']);
+                    }
+                    return 'Изображение не загружено';
+                }
+            ],
         ],
     ]) ?>
 
